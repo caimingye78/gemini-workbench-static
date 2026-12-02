@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Gemini 工作台静态版</title>
+    <style>
+      :root {
+        --bg: #f4f4f1;
+        --surface: #ffffff;
+        --surface2: #eceee9;
+        --ink: #1b1d20;
+        --dim: #5b6068;
+        --line: #dddcd4;
+        --accent: #2456c8;
+        --accent-ink: #ffffff;
+        --accent-tint: rgba(36, 86, 200, 0.09);
+        --g4: #a35b00;
+        --g4-tint: rgba(214, 132, 0, 0.12);
+        --ok: #177245;
+        --ok-tint: rgba(23, 114, 69, 0.12);
+        --warn: #a35b00;
+        --warn-tint: rgba(214, 132, 0, 0.14);
+        --err: #b3261e;
+        --err-tint: rgba(179, 38, 30, 0.09);
+        --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121316;
+          --surface: #1a1c20;
+          --surface2: #23262c;
+          --ink: #eceef1;
+          --dim: #9aa0a8;
+          --line: #2c2f36;
+          --accent: #8fb0ff;
+          --accent-ink: #101623;
+          --accent-tint: rgba(143, 176, 255, 0.13);
+          --g4: #f0b35e;
+          --g4-tint: rgba(240, 179, 94, 0.13);
+          --ok: #5fce96;
+          --ok-tint: rgba(95, 206, 150, 0.13);
+          --warn: #f0b35e;
+          --warn-tint: rgba(240, 179, 94, 0.13);
+          --err: #ff8a80;
+          --err-tint: rgba(255, 138, 128, 0.11);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+          "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-text-size-adjust: 100%;
+      }
+      .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px 56px; }
+      h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: 0.01em; }
+      h2 { font-size: 16px; margin: 0; }
+      .sub { color: var(--dim); font-size: 13.5px; margin: 0 0 18px; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 18px;
+        margin-bottom: 16px;
+      }
+      .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+      .card-head .hint { color: var(--dim); font-size: 12.5px; }
+      label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+      label:first-of-type { margin-top: 0; }
+      input[type="text"], input[type="password"], select, textarea {
+        width: 100%;
+        min-height: 38px;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        font-size: 14.5px;
+      }
+      textarea { resize: vertical; line-height: 1.5; }
+      input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+      button {
+        min-height: 38px;
+        padding: 8px 16px;
+        border-radius: 7px;
+        border: 1px solid var(--line);
+        background: var(--surface2);
+        color: var(--ink);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      button.ghost { background: transparent; }
+      button.small { min-height: 36px; padding: 5px 12px; font-size: 13px; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+      .key-row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .key-row input { flex: 1 1 260px; }
+      .status-line { margin-top: 12px; font-size: 13.5px; display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+      .status-line .msg { flex: 1 1 240px; }
+      .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--dim); }
+      .dot.ok { background: var(--ok); }
+      .dot.err { background: var(--err); }
+      .dot.busy { background: var(--warn); }
+      .note { color: var(--dim); font-size: 12.5px; margin-top: 10px; }
+      .note a, .inline-link { color: var(--accent); }
+      .err-text { color: var(--err); }
+      .model-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+      .model-tools input { flex: 1 1 220px; }
+      .group-title { font-size: 13px; font-weight: 700; color: var(--g4); margin: 16px 0 8px; display: flex; align-items: center; gap: 8px; }
+      .group-title.plain { color: var(--dim); }
+      .model-list { display: flex; flex-direction: column; gap: 8px; }
+      .model-item { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+      .model-item.g4 { border-color: var(--g4); background: var(--g4-tint); }
+      .model-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+      .model-name { font-weight: 600; font-size: 14.5px; }
+      .model-id { font-family: var(--mono); font-size: 12.5px; color: var(--dim); word-break: break-all; }
+      .model-meta { color: var(--dim); font-size: 12.5px; margin-top: 3px; }
+      .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; line-height: 1.7; }
+      .badge.free { background: var(--ok-tint); color: var(--ok); }
+      .badge.paid { background: var(--warn-tint); color: var(--warn); }
+      .badge.unknown { background: var(--surface2); color: var(--dim); }
+      .badge.g4 { background: var(--g4); color: #fff; }
+      @media (prefers-color-scheme: dark) { .badge.g4 { color: #1d1503; } }
+      .grid { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+      @media (min-width: 920px) { .grid { grid-template-columns: 7fr 5fr; } .grid .card { margin-bottom: 0; } }
+      .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+      .tab {
+        border: none; background: transparent; border-radius: 7px 7px 0 0;
+        padding: 9px 16px; min-height: 40px; font-weight: 600; color: var(--dim);
+        border-bottom: 2px solid transparent; margin-bottom: -1px;
+      }
+      .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--accent-tint); }
+      .tab-panel { padding-top: 6px; }
+      .slider-row { display: flex; align-items: center; gap: 12px; }
+      .slider-row input[type="range"] { flex: 1; min-height: 36px; }
+      .slider-val { font-family: var(--mono); font-size: 13px; min-width: 30px; text-align: right; }
+      .form-err { color: var(--err); font-size: 13px; margin-top: 8px; min-height: 1.2em; }
+      .task { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+      .task-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .kind-chip { font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--accent-tint); color: var(--accent); line-height: 1.7; }
+      .task-model { font-family: var(--mono); font-size: 12px; color: var(--dim); word-break: break-all; }
+      .task-status { margin-left: auto; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+      .task-status .dot { margin-top: 0; }
+      .st-queued { color: var(--dim); } .st-running { color: var(--warn); }
+      .st-done { color: var(--ok); } .st-error { color: var(--err); }
+      .task-prompt { margin: 8px 0 0; font-size: 13.5px; white-space: pre-wrap; word-break: break-word;
+        display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+      .task-result { margin-top: 10px; }
+      .task-result-text {
+        background: var(--surface2); border-radius: 7px; padding: 10px 12px; font-size: 14px;
+        white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow: auto;
+      }
+      .task-result img { max-width: 100%; border-radius: 7px; display: block; }
+      .task-result audio { width: 100%; margin-top: 2px; }
+      .task-err { background: var(--err-tint); color: var(--err); border-radius: 7px; padding: 9px 12px; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+      .task-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+      .task-time { color: var(--dim); font-size: 12px; margin-right: auto; }
+      .empty { color: var(--dim); font-size: 13.5px; padding: 14px 4px; text-align: center; }
+      .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--warn-tint); border-top-color: var(--warn); border-radius: 50%; animation: sp 0.8s linear infinite; vertical-align: -2px; }
+      @keyframes sp { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+      ol.steps { margin: 8px 0 0; padding-left: 22px; color: var(--ink); font-size: 14px; }
+      ol.steps li { margin-bottom: 6px; }
+      code { font-family: var(--mono); font-size: 0.92em; background: var(--surface2); padding: 0 5px; border-radius: 4px; }
+      .toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
+        background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 8px; font-size: 13.5px;
+        opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 50; max-width: 90vw; text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Gemini 工作台 · 静态版</h1>
+      <p class="sub">纯静态单文件：浏览器直接调用 Google Gemini API，没有服务器。填入你自己的 API Key 即可使用，可整体下载发到 GitHub。</p>
+      <section class="card" aria-labelledby="conn-title">
+        <div class="card-head">
+          <h2 id="conn-title">连接 Gemini API</h2>
+          <span class="hint">官方免费档 · generativelanguage.googleapis.com</span>
+        </div>
+        <label for="key-input">API Key</label>
+        <div class="key-row">
+          <input type="password" id="key-input" placeholder="粘贴你的 Gemini API Key（AIza…）" autocomplete="off" spellcheck="false" />
+          <button type="button" class="ghost" id="key-toggle">显示</button>
+          <button type="button" class="primary" id="key-connect">保存并测试连接</button>
+          <button type="button" id="key-clear" hidden>清除 Key</button>
+        </div>
+        <div class="status-line" role="status">
+          <span class="dot" id="conn-dot"></span>
+          <span class="msg" id="conn-msg">尚未连接。填入 Key 后点「保存并测试连接」，会实时拉取你账号的模型列表。</span>
+        </div>
+        <p class="note">
+          Key 只保存在这台设备的浏览器本地存储里，请求由浏览器直连 Google，不经过任何中间服务器。
+          没有 Key？去 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> 免费申请；
+          免费档各模型的每分钟 / 每天限额在 <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">AI Studio 限额页</a> 查看。
+        </p>
+      </section>
+      <section class="card" aria-labelledby="models-title">
+        <div class="card-head">
+          <h2 id="models-title">模型列表</h2>
+          <span class="hint" id="models-hint">未连接时显示参考清单</span>
+        </div>
+        <div class="model-tools">
+          <input type="text" id="model-filter" placeholder="搜索模型名或 ID…" aria-label="搜索模型" />
+          <button type="button" id="models-refresh">刷新模型列表</button>
+        </div>
+        <div id="models-body"></div>
+      </section>
+      <div class="grid">
+        <section class="card" aria-labelledby="bench-title">
+          <div class="card-head"><h2 id="bench-title">工作台</h2><span class="hint" id="bench-hint">未连接时下拉里是参考型号</span></div>
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab active" data-tab="text" role="tab">文字</button>
+            <button type="button" class="tab" data-tab="image" role="tab">生图</button>
+            <button type="button" class="tab" data-tab="audio" role="tab">配音</button>
+          </div>
+          <div class="tab-panel" id="panel-text">
+            <label for="text-model">模型</label>
+            <select id="text-model"></select>
+            <label for="text-sys">系统提示（可选）</label>
+            <textarea id="text-sys" rows="2" placeholder="例如：你是一位高中物理老师，回答要配公式。"></textarea>
+            <label for="text-prompt">提示词</label>
+            <textarea id="text-prompt" rows="5" placeholder="想让 Gemini 写什么、答什么…"></textarea>
+            <label for="text-temp">温度 temperature</label>
+            <div class="slider-row">
+              <input type="range" id="text-temp" min="0" max="2" step="0.1" value="0.7" />
+              <span class="slider-val" id="text-temp-val">0.7</span>
+            </div>
+            <div class="form-err" id="text-err"></div>
+            <button type="button" class="primary" id="text-go">生成文字 → 加入队列</button>
+          </div>
+          <div class="tab-panel" id="panel-image" hidden>
+            <label for="image-model">模型</label>
+            <select id="image-model"></select>
+            <label for="image-prompt">画面描述</label>
+            <textarea id="image-prompt" rows="4" placeholder="例如：一只橘猫坐在窗台上看雨，水彩画风格。"></textarea>
+            <p class="note">提示：当前生图模型多为付费档，免费 Key 调用会由 Google 返回真实的付费 / 配额错误，队列里会原样显示。</p>
+            <div class="form-err" id="image-err"></div>
+            <button type="button" class="primary" id="image-go">生成图片 → 加入队列</button>
+          </div>
+          <div class="tab-panel" id="panel-audio" hidden>
+            <label for="audio-model">模型</label>
+            <select id="audio-model"></select>
+            <label for="audio-voice">音色</label>
+            <select id="audio-voice"></select>
+            <label for="audio-text">要朗读的文字</label>
+            <textarea id="audio-text" rows="4" placeholder="输入要合成语音的文字…"></textarea>
+            <div class="form-err" id="audio-err"></div>
+            <button type="button" class="primary" id="audio-go">生成配音 → 加入队列</button>
+          </div>
+        </section>
+        <section class="card" aria-labelledby="queue-title">
+          <div class="card-head">
+            <h2 id="queue-title">任务队列</h2>
+            <button type="button" class="small ghost" id="queue-clear">清除已完成</button>
+          </div>
+          <div id="queue-body"></div>
+        </section>
+      </div>
+      <section class="card" aria-labelledby="gh-title" style="margin-top:16px">
+        <div class="card-head"><h2 id="gh-title">把这个工作台发到 GitHub</h2></div>
+        <ol class="steps">
+          <li>点下方按钮，把本页下载为一个 <code>index.html</code> 文件（全部功能都在这一个文件里，无外部依赖）。</li>
+          <li>在 GitHub 新建一个仓库（比如 <code>gemini-workbench</code>），把 <code>index.html</code> 上传到仓库根目录。</li>
+          <li>想在线打开：仓库 Settings → Pages → Source 选 <code>main</code> 分支根目录，保存后 GitHub 会给出一个公开网址。</li>
+          <li>打开网址后各自填各自的 Key 使用——Key 存在访客自己的浏览器里，不会写进仓库文件；切勿把 Key 直接写进 <code>index.html</code> 再提交。</li>
+        </ol>
+        <div class="row" style="margin-top:14px">
+          <button type="button" class="primary" id="download-page">下载 index.html</button>
+        </div>
+      </section>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+    <script>
+    (function () {
+      "use strict";
+      var BASE = "https://generativelanguage.googleapis.com/v1beta";
+      var LS_KEY = "gemini-static:key";
+      var LS_MODELS = "gemini-static:models";
+      var LS_TASKS = "gemini-static:tasks";
+      var REF_TEXT = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-2.5-pro", "gemini-3.5-flash"];
+      var REF_IMAGE = ["gemini-3.1-flash-image", "gemini-3-pro-image", "gemini-nano-banana-2.1", "gemini-2.5-flash-image"];
+      var REF_TTS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview"];
+      var VOICES = ["Kore", "Puck", "Charon", "Zephyr", "Fenrir", "Aoede", "Leda", "Orus", "Callirrhoe", "Autonoe"];
+      var KIND_LABEL = { text: "文字", image: "生图", audio: "配音" };
+      var state = {
+        key: "",
+        models: null,
+        modelsAt: 0,
+        tasks: [],
+        running: false,
+        tab: "text",
+        sel: { text: "", image: "", audio: "" }
+      };
+      function $(id) { return document.getElementById(id); }
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function fmtTime(ts) {
+        var d = new Date(ts);
+        function p(n) { return (n < 10 ? "0" : "") + n; }
+        return p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+      }
+      function fmtClock(ts) {
+        var d = new Date(ts);
+        function p(n) { return (n < 10 ? "0" : "") + n; }
+        return p(d.getHours()) + ":" + p(d.getMinutes());
+      }
+      var toastTimer = null;
+      function toast(msg) {
+        var t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+      }
+      function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+      function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+      function tierHintFor(id) {
+        var m = String(id).toLowerCase();
+        if (m.indexOf("gemini-4-hydrogen") >= 0) return "free";
+        if (m.indexOf("gemini-4-") >= 0 || m.indexOf("gemini-4/") >= 0) return "paid";
+        if (m.indexOf("image") >= 0 || m.indexOf("nano-banana") >= 0 || m.indexOf("imagen") >= 0) return "paid";
+        if (m.indexOf("omni") >= 0 || m.indexOf("veo") >= 0 || m.indexOf("lyria") >= 0) return "paid";
+        if (m.indexOf("3.1-pro") >= 0 || m.indexOf("3-1-pro") >= 0) return "paid";
+        if (m.indexOf("2.5-pro-preview-tts") >= 0) return "paid";
+        if (m.indexOf("flash") >= 0 || m.indexOf("gemma") >= 0 || m.indexOf("2.5-pro") >= 0 || m.indexOf("tts") >= 0 || m.indexOf("embedding") >= 0) return "free";
+        return "unknown";
+      }
+      function tierBadge(hint) {
+        if (hint === "free") return '<span class="badge free">免费档参考</span>';
+        if (hint === "paid") return '<span class="badge paid">付费档参考</span>';
+        return '<span class="badge unknown">档位未知</span>';
+      }
+      function normalizeModel(raw) {
+        var name = String(raw.name || "");
+        var id = name.replace(/^models\//, "");
+        return {
+          id: id,
+          displayName: String(raw.displayName || id),
+          description: String(raw.description || ""),
+          supportedMethods: Array.isArray(raw.supportedGenerationMethods) ? raw.supportedGenerationMethods.map(String) : [],
+          inputTokenLimit: Number(raw.inputTokenLimit || 0),
+          outputTokenLimit: Number(raw.outputTokenLimit || 0),
+          isGemini4: /(^|[-/])gemini-4/.test(id) || id.indexOf("gemini-4") >= 0,
+          tierHint: tierHintFor(id)
+        };
+      }
+      function pickModels(models, kind) {
+        var gen = models.filter(function (m) { return m.supportedMethods.indexOf("generateContent") >= 0; });
+        if (kind === "image") return gen.filter(function (m) { return /image|nano-banana|imagen/.test(m.id) && !/tts|live|transcribe|embedding/.test(m.id); });
+        if (kind === "audio") return gen.filter(function (m) { return /tts/.test(m.id); });
+        return gen.filter(function (m) { return !/image|nano-banana|imagen|tts|live|transcribe|embedding|omni|veo|lyria|robotics|computer-use|aqa/.test(m.id); });
+      }
+      function refModels(ids) {
+        return ids.map(function (id) {
+          return { id: id, displayName: id, description: "", supportedMethods: ["generateContent"], inputTokenLimit: 0, outputTokenLimit: 0, isGemini4: id.indexOf("gemini-4") >= 0, tierHint: tierHintFor(id) };
+        });
+      }
+      function modelsFor(kind) {
+        if (state.models) return pickModels(state.models, kind);
+        return refModels(kind === "text" ? REF_TEXT : kind === "image" ? REF_IMAGE : REF_TTS);
+      }
+      function apiFetch(path, options) {
+        options = options || {};
+        var headers = { "x-goog-api-key": state.key };
+        if (options.body) headers["Content-Type"] = "application/json";
+        options.headers = headers;
+        return fetch(BASE + path, options).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            if (!res.ok) {
+              var msg = (data && data.error && data.error.message) || ("HTTP " + res.status);
+              var e = new Error(msg);
+              e.status = res.status;
+              throw e;
+            }
+            return data;
+          });
+        }, function (netErr) {
+          throw new Error("网络请求失败（浏览器没能连上 Google API）：" + (netErr && netErr.message ? netErr.message : netErr));
+        });
+      }
+      function fetchAllModels() {
+        var all = [];
+        function page(token) {
+          var q = "?pageSize=200" + (token ? "&pageToken=" + encodeURIComponent(token) : "");
+          return apiFetch("/models" + q).then(function (data) {
+            var list = Array.isArray(data.models) ? data.models : [];
+            for (var i = 0; i < list.length; i++) all.push(normalizeModel(list[i]));
+            if (data.nextPageToken && all.length < 1000) return page(data.nextPageToken);
+            return all;
+          });
+        }
+        return page(null);
+      }
+      function setConn(dotClass, html) {
+        $("conn-dot").className = "dot " + dotClass;
+        $("conn-msg").innerHTML = html;
+      }
+      function maskKey(k) {
+        if (!k) return "";
+        if (k.length <= 8) return "••••";
+        return esc(k.slice(0, 4)) + "…" + esc(k.slice(-4));
+      }
+      function connectedMsg(extra) {
+        var g4 = state.models ? state.models.filter(function (m) { return m.isGemini4; }).length : 0;
+        var n = state.models ? state.models.length : 0;
+        return "已连接 · Key " + maskKey(state.key) + " · 共 " + n + " 个模型，其中 Gemini 4 共 " + g4 +
+          " 个 · 列表拉取于 " + fmtClock(state.modelsAt) + (extra ? " · " + extra : "");
+      }
+      function connectWithKey(key, opts) {
+        opts = opts || {};
+        state.key = key;
+        setConn("busy", '<span class="spin"></span> 正在向 Google 拉取模型列表…');
+        return fetchAllModels().then(function (models) {
+          state.models = models;
+          state.modelsAt = Date.now();
+          lsSet(LS_KEY, key);
+          lsSet(LS_MODELS, JSON.stringify({ at: state.modelsAt, models: models }));
+          $("key-clear").hidden = false;
+          setConn("ok", connectedMsg());
+          renderModels();
+          renderSelects(true);
+          if (!opts.silent) toast("连接成功，共 " + models.length + " 个模型");
+          return models;
+        }).catch(function (err) {
+          setConn("err", '<span class="err-text">连接失败：' + esc(err.message) + "</span>");
+          if (!opts.silent) toast("连接失败");
+          throw err;
+        });
+      }
+      function modelItemHtml(m) {
+        var meta = [];
+        if (m.inputTokenLimit) meta.push("输入上限 " + m.inputTokenLimit.toLocaleString() + " tokens");
+        if (m.outputTokenLimit) meta.push("输出上限 " + m.outputTokenLimit.toLocaleString() + " tokens");
+        if (m.supportedMethods.length) meta.push(m.supportedMethods.join(" · "));
+        return '<div class="model-item' + (m.isGemini4 ? " g4" : "") + '">' +
+          '<div class="model-top"><span class="model-name">' + esc(m.displayName) + "</span>" +
+          (m.isGemini4 ? '<span class="badge g4">Gemini 4</span>' : "") + tierBadge(m.tierHint) + "</div>" +
+          '<div class="model-id">' + esc(m.id) + "</div>" +
+          (meta.length ? '<div class="model-meta">' + esc(meta.join(" · ")) + "</div>" : "") +
+          (m.description ? '<div class="model-meta">' + esc(m.description) + "</div>" : "") +
+          "</div>";
+      }
+      function renderModels() {
+        var filter = $("model-filter").value.trim().toLowerCase();
+        var body = $("models-body");
+        var list, hint;
+        if (state.models) {
+          list = state.models;
+          hint = "你账号的实时列表 · " + fmtTime(state.modelsAt) + " 拉取";
+        } else {
+          var seen = {}, merged = [];
+          REF_TEXT.concat(REF_IMAGE, REF_TTS).forEach(function (id) { if (!seen[id]) { seen[id] = 1; merged.push(id); } });
+          list = refModels(merged);
+          hint = "参考清单（连接后显示你账号的实时列表）";
+        }
+        $("models-hint").textContent = hint;
+        if (filter) {
+          list = list.filter(function (m) {
+            return m.id.toLowerCase().indexOf(filter) >= 0 || m.displayName.toLowerCase().indexOf(filter) >= 0;
+          });
+        }
+        if (!list.length) { body.innerHTML = '<div class="empty">没有匹配的模型。</div>'; return; }
+        var g4 = list.filter(function (m) { return m.isGemini4; });
+        var rest = list.filter(function (m) { return !m.isGemini4; });
+        var html = "";
+        if (!state.models) {
+          html += '<p class="note" style="margin:0 0 12px">下面是<strong>参考清单</strong>：原版工作台在 2026-11-29 用真实账号实测时用过的默认型号与档位标注，<strong>不是你账号的实时数据</strong>。填入 Key 测试连接后，这里会自动换成 Google 返回的真实列表。</p>';
+        }
+        if (g4.length) {
+          html += '<div class="group-title">Gemini 4 家族 · ' + g4.length + ' 个</div><div class="model-list">' + g4.map(modelItemHtml).join("") + "</div>";
+        }
+        if (rest.length) {
+          html += '<div class="group-title plain">其他模型 · ' + rest.length + ' 个</div><div class="model-list">' + rest.map(modelItemHtml).join("") + "</div>";
+        }
+        body.innerHTML = html;
+      }
+      function fillSelect(selId, kind) {
+        var sel = $(selId);
+        var list = modelsFor(kind);
+        var prev = state.sel[kind] || sel.value;
+        sel.innerHTML = list.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.id) + "</option>"; }).join("");
+        var ids = list.map(function (m) { return m.id; });
+        var pick = ids.indexOf(prev) >= 0 ? prev : ids[0] || "";
+        sel.value = pick;
+        state.sel[kind] = pick;
+      }
+      function renderSelects(reset) {
+        $("bench-hint").textContent = state.models ? "模型来自你账号的实时列表" : "未连接时下拉里是参考型号";
+        if (reset) state.sel = { text: "", image: "", audio: "" };
+        fillSelect("text-model", "text");
+        fillSelect("image-model", "image");
+        fillSelect("audio-model", "audio");
+      }
+      function b64ToBytes(b64) {
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+      function bytesToB64(bytes) {
+        var bin = "", chunk = 0x8000;
+        for (var i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+      }
+      function pcmToWav(pcm, sampleRate) {
+        var buffer = new ArrayBuffer(44 + pcm.length);
+        var v = new DataView(buffer);
+        function ws(off, s) { for (var i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); }
+        ws(0, "RIFF"); v.setUint32(4, 36 + pcm.length, true); ws(8, "WAVE"); ws(12, "fmt ");
+        v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true);
+        v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+        ws(36, "data"); v.setUint32(40, pcm.length, true);
+        new Uint8Array(buffer, 44).set(pcm);
+        return new Uint8Array(buffer);
+      }
+      function genBody(task) {
+        if (task.kind === "text") {
+          var body = {
+            contents: [{ parts: [{ text: task.input }] }],
+            generationConfig: { temperature: task.temp }
+          };
+          if (task.sys) body.systemInstruction = { parts: [{ text: task.sys }] };
+          return body;
+        }
+        if (task.kind === "image") {
+          return {
+            contents: [{ parts: [{ text: task.input }] }],
+            generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+          };
+        }
+        return {
+          contents: [{ parts: [{ text: task.input }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: task.voice || "Kore" } } }
+          }
+        };
+      }
+      function firstParts(data) {
+        var cand = data && data.candidates && data.candidates[0];
+        if (!cand) {
+          var fb = data && data.promptFeedback;
+          if (fb && fb.blockReason) throw new Error("请求被 Google 拦截：" + fb.blockReason + (fb.blockReasonMessage ? " · " + fb.blockReasonMessage : ""));
+          throw new Error("Google 没有返回任何候选结果。");
+        }
+        return (cand.content && cand.content.parts) || [];
+      }
+      function runGeneration(task) {
+        return apiFetch("/models/" + encodeURIComponent(task.model) + ":generateContent", {
+          method: "POST",
+          body: JSON.stringify(genBody(task))
+        }).then(function (data) {
+          var parts = firstParts(data);
+          var i, p;
+          if (task.kind === "text") {
+            var texts = [];
+            for (i = 0; i < parts.length; i++) if (parts[i].text) texts.push(parts[i].text);
+            if (!texts.length) throw new Error("模型没有返回文字内容。");
+            task.resultText = texts.join("\n");
+          } else if (task.kind === "image") {
+            var caption = [];
+            for (i = 0; i < parts.length; i++) {
+              p = parts[i];
+              if (p.inlineData && p.inlineData.data) task.imgData = "data:" + (p.inlineData.mimeType || "image/png") + ";base64," + p.inlineData.data;
+              else if (p.text) caption.push(p.text);
+            }
+            if (!task.imgData) throw new Error("模型没有返回图片（可能该模型不支持图片输出，或触发了内容限制）。");
+            if (caption.length) task.resultText = caption.join("\n");
+          } else {
+            var audioPart = null;
+            for (i = 0; i < parts.length; i++) if (parts[i].inlineData && parts[i].inlineData.data) { audioPart = parts[i].inlineData; break; }
+            if (!audioPart) throw new Error("模型没有返回音频。");
+            var mime = audioPart.mimeType || "";
+            var rateMatch = /rate=(\d+)/.exec(mime);
+            var rate = rateMatch ? Number(rateMatch[1]) : 24000;
+            if (/^audio\/wav/i.test(mime) || /audio\/x-wav/i.test(mime)) {
+              task.audioData = "data:audio/wav;base64," + audioPart.data;
+            } else {
+              var wav = pcmToWav(b64ToBytes(audioPart.data), rate);
+              task.audioData = "data:audio/wav;base64," + bytesToB64(wav);
+            }
+          }
+        });
+      }
+      var taskSeq = 0;
+      function newTaskId() { return "t" + Date.now().toString(36) + (taskSeq++).toString(36); }
+      function saveTasks() {
+        var ok = lsSet(LS_TASKS, JSON.stringify(state.tasks));
+        if (!ok) {
+          var slim = state.tasks.map(function (t) {
+            var c = {};
+            for (var k in t) c[k] = t[k];
+            if (c.imgData && c.imgData.length > 200000) c.imgData = "";
+            if (c.audioData && c.audioData.length > 200000) c.audioData = "";
+            return c;
+          });
+          lsSet(LS_TASKS, JSON.stringify(slim));
+        }
+      }
+      function loadTasks() {
+        try {
+          var raw = lsGet(LS_TASKS);
+          if (!raw) return;
+          var arr = JSON.parse(raw);
+          if (!Array.isArray(arr)) return;
+          state.tasks = arr.map(function (t) {
+            if (t.status === "running" || t.status === "queued") { t.status = "error"; t.error = "页面刷新时任务被中断，请重新运行。"; }
+            return t;
+          });
+        } catch (e) { state.tasks = []; }
+      }
+      function addTask(task) {
+        task.id = newTaskId();
+        task.status = "queued";
+        task.createdAt = Date.now();
+        state.tasks.unshift(task);
+        saveTasks();
+        renderTasks();
+        processQueue();
+      }
+      function processQueue() {
+        if (state.running) return;
+        var next = null;
+        for (var i = state.tasks.length - 1; i >= 0; i--) {
+          if (state.tasks[i].status === "queued") { next = state.tasks[i]; break; }
+        }
+        if (!next) return;
+        if (!state.key) {
+          next.status = "error";
+          next.error = "还没有连接 API Key，请先在上方填入并测试连接。";
+          next.finishedAt = Date.now();
+          saveTasks(); renderTasks();
+          processQueue();
+          return;
+        }
+        state.running = true;
+        next.status = "running";
+        next.startedAt = Date.now();
+        next.error = "";
+        saveTasks(); renderTasks();
+        runGeneration(next).then(function () {
+          next.status = "done";
+        }).catch(function (err) {
+          next.status = "error";
+          next.error = err && err.message ? err.message : String(err);
+        }).then(function () {
+          next.finishedAt = Date.now();
+          state.running = false;
+          saveTasks(); renderTasks();
+          processQueue();
+        });
+      }
+      function statusHtml(t) {
+        if (t.status === "queued") return '<span class="task-status st-queued"><span class="dot"></span>排队中</span>';
+        if (t.status === "running") return '<span class="task-status st-running"><span class="spin"></span>运行中</span>';
+        if (t.status === "done") return '<span class="task-status st-done"><span class="dot ok"></span>完成</span>';
+        return '<span class="task-status st-error"><span class="dot err"></span>失败</span>';
+      }
+      function renderTasks() {
+        var body = $("queue-body");
+        if (!state.tasks.length) {
+          body.innerHTML = '<div class="empty">还没有任务。<br />在工作台里选个模块，生成第一条试试。</div>';
+          return;
+        }
+        body.innerHTML = state.tasks.map(function (t) {
+          var html = '<div class="task" data-id="' + t.id + '">' +
+            '<div class="task-head"><span class="kind-chip">' + KIND_LABEL[t.kind] + "</span>" +
+            '<span class="task-model">' + esc(t.model) + (t.kind === "audio" && t.voice ? " · " + esc(t.voice) : "") + "</span>" +
+            statusHtml(t) + "</div>" +
+            '<p class="task-prompt">' + esc(t.input) + "</p>";
+          if (t.status === "error" && t.error) html += '<div class="task-result"><div class="task-err">' + esc(t.error) + "</div></div>";
+          if (t.status === "done") {
+            html += '<div class="task-result">';
+            if (t.kind === "image" && t.imgData) html += '<img src="' + t.imgData + '" alt="生成的图片" />';
+            if (t.kind === "image" && t.resultText) html += '<div class="task-result-text" style="margin-top:8px">' + esc(t.resultText) + "</div>";
+            if (t.kind === "audio" && t.audioData) html += '<audio controls preload="metadata" src="' + t.audioData + '"></audio>';
+            if (t.kind === "text" && t.resultText) html += '<div class="task-result-text">' + esc(t.resultText) + "</div>";
+            html += "</div>";
+          }
+          var dur = t.startedAt && t.finishedAt ? " · 用时 " + ((t.finishedAt - t.startedAt) / 1000).toFixed(1) + "s" : "";
+          html += '<div class="task-foot"><span class="task-time">' + fmtTime(t.createdAt) + dur + "</span>";
+          if (t.status === "done" && t.kind === "text" && t.resultText) html += '<button type="button" class="small" data-act="copy">复制</button>';
+          if (t.status === "done" && t.kind === "image" && t.imgData) html += '<button type="button" class="small" data-act="dl-img">下载图片</button>';
+          if (t.status === "done" && t.kind === "audio" && t.audioData) html += '<button type="button" class="small" data-act="dl-audio">下载 WAV</button>';
+          if (t.status === "done" && t.kind === "text" && t.resultText) html += '<button type="button" class="small" data-act="dl-text">下载 .txt</button>';
+          if (t.status === "error") html += '<button type="button" class="small" data-act="retry">重新运行</button>';
+          html += '<button type="button" class="small ghost" data-act="del">删除</button></div></div>';
+          return html;
+        }).join("");
+      }
+      function download(href, filename) {
+        var a = document.createElement("a");
+        a.href = href;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+      function findTask(id) {
+        for (var i = 0; i < state.tasks.length; i++) if (state.tasks[i].id === id) return state.tasks[i];
+        return null;
+      }
+      function bindEvents() {
+        $("key-toggle").addEventListener("click", function () {
+          var inp = $("key-input");
+          var show = inp.type === "password";
+          inp.type = show ? "text" : "password";
+          this.textContent = show ? "隐藏" : "显示";
+        });
+        $("key-connect").addEventListener("click", function () {
+          var key = $("key-input").value.trim();
+          if (!key) { setConn("err", '<span class="err-text">请先粘贴 API Key。</span>'); $("key-input").focus(); return; }
+          var btn = this;
+          btn.disabled = true;
+          connectWithKey(key).catch(function () {}).then(function () { btn.disabled = false; });
+        });
+        $("key-clear").addEventListener("click", function () {
+          lsDel(LS_KEY); lsDel(LS_MODELS);
+          state.key = ""; state.models = null; state.modelsAt = 0;
+          $("key-input").value = "";
+          $("key-clear").hidden = true;
+          setConn("", "尚未连接。填入 Key 后点「保存并测试连接」，会实时拉取你账号的模型列表。");
+          renderModels(); renderSelects(true);
+          toast("Key 已从本机清除");
+        });
+        $("models-refresh").addEventListener("click", function () {
+          if (!state.key) { toast("请先连接 API Key"); return; }
+          var btn = this;
+          btn.disabled = true;
+          connectWithKey(state.key, { silent: true }).then(function () {
+            setConn("ok", connectedMsg());
+            toast("模型列表已刷新");
+          }).catch(function () {}).then(function () { btn.disabled = false; });
+        });
+        $("model-filter").addEventListener("input", renderModels);
+        var tabs = document.querySelectorAll(".tab");
+        for (var i = 0; i < tabs.length; i++) {
+          tabs[i].addEventListener("click", function () {
+            state.tab = this.getAttribute("data-tab");
+            for (var j = 0; j < tabs.length; j++) tabs[j].classList.toggle("active", tabs[j] === this);
+            $("panel-text").hidden = state.tab !== "text";
+            $("panel-image").hidden = state.tab !== "image";
+            $("panel-audio").hidden = state.tab !== "audio";
+          });
+        }
+        $("text-model").addEventListener("change", function () { state.sel.text = this.value; });
+        $("image-model").addEventListener("change", function () { state.sel.image = this.value; });
+        $("audio-model").addEventListener("change", function () { state.sel.audio = this.value; });
+        $("text-temp").addEventListener("input", function () { $("text-temp-val").textContent = Number(this.value).toFixed(1); });
+        $("text-go").addEventListener("click", function () {
+          var prompt = $("text-prompt").value.trim();
+          if (!prompt) { $("text-err").textContent = "先写点提示词再生成。"; return; }
+          $("text-err").textContent = "";
+          addTask({ kind: "text", model: $("text-model").value, input: prompt, sys: $("text-sys").value.trim(), temp: Number($("text-temp").value) });
+          toast("已加入队列");
+        });
+        $("image-go").addEventListener("click", function () {
+          var prompt = $("image-prompt").value.trim();
+          if (!prompt) { $("image-err").textContent = "先写画面描述再生成。"; return; }
+          $("image-err").textContent = "";
+          addTask({ kind: "image", model: $("image-model").value, input: prompt });
+          toast("已加入队列");
+        });
+        $("audio-go").addEventListener("click", function () {
+          var text = $("audio-text").value.trim();
+          if (!text) { $("audio-err").textContent = "先写要朗读的文字再生成。"; return; }
+          $("audio-err").textContent = "";
+          addTask({ kind: "audio", model: $("audio-model").value, input: text, voice: $("audio-voice").value });
+          toast("已加入队列");
+        });
+        $("queue-body").addEventListener("click", function (ev) {
+          var btn = ev.target.closest ? ev.target.closest("button[data-act]") : null;
+          if (!btn) return;
+          var card = btn.closest(".task");
+          var t = card ? findTask(card.getAttribute("data-id")) : null;
+          if (!t) return;
+          var act = btn.getAttribute("data-act");
+          if (act === "del") {
+            state.tasks = state.tasks.filter(function (x) { return x.id !== t.id; });
+            saveTasks(); renderTasks();
+          } else if (act === "retry") {
+            t.status = "queued"; t.error = ""; t.resultText = ""; t.imgData = ""; t.audioData = "";
+            t.startedAt = 0; t.finishedAt = 0;
+            saveTasks(); renderTasks(); processQueue();
+          } else if (act === "copy") {
+            var done = function () { toast("已复制"); };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(t.resultText).then(done, function () { toast("复制失败，请长按文本手动复制"); });
+            } else { toast("当前浏览器不支持一键复制"); }
+          } else if (act === "dl-img") {
+            var ext = (t.imgData.match(/^data:image\/(\w+)/) || [])[1] || "png";
+            download(t.imgData, "gemini-image-" + t.id + "." + ext);
+          } else if (act === "dl-audio") {
+            download(t.audioData, "gemini-voice-" + t.id + ".wav");
+          } else if (act === "dl-text") {
+            var blob = new Blob([t.resultText], { type: "text/plain;charset=utf-8" });
+            var url = URL.createObjectURL(blob);
+            download(url, "gemini-text-" + t.id + ".txt");
+            setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          }
+        });
+        $("queue-clear").addEventListener("click", function () {
+          state.tasks = state.tasks.filter(function (t) { return t.status === "queued" || t.status === "running"; });
+          saveTasks(); renderTasks();
+          toast("已清除完成与失败的任务");
+        });
+        $("download-page").addEventListener("click", function () {
+          var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+          var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          download(url, "index.html");
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          toast("已下载 index.html，可上传到 GitHub");
+        });
+      }
+      function init() {
+        var voiceSel = $("audio-voice");
+        voiceSel.innerHTML = VOICES.map(function (v) { return '<option value="' + v + '">' + v + "</option>"; }).join("");
+        voiceSel.value = "Kore";
+        loadTasks();
+        renderTasks();
+        renderSelects(true);
+        renderModels();
+        bindEvents();
+        var savedKey = lsGet(LS_KEY);
+        if (savedKey) {
+          state.key = savedKey;
+          $("key-clear").hidden = false;
+          var cached = null;
+          try { cached = JSON.parse(lsGet(LS_MODELS) || "null"); } catch (e) {}
+          if (cached && Array.isArray(cached.models) && cached.models.length) {
+            state.models = cached.models;
+            state.modelsAt = cached.at || Date.now();
+            setConn("ok", connectedMsg("显示的是本机缓存，正在后台刷新…"));
+            renderModels(); renderSelects(true);
+          }
+          connectWithKey(savedKey, { silent: true }).catch(function () {
+            if (state.models) setConn("ok", connectedMsg("后台刷新失败，显示本机缓存"));
+          });
+        }
+        processQueue();
+      }
+      init();
+    })();
+    </script>
+  </body>
+</html>
